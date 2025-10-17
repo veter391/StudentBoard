@@ -35,32 +35,48 @@ export function useAuth() {
 
   const fetchUserProfile = async (userId: string) => {
     try {
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', userId)
-        .single() as { data: any; error: any }
+      // Get user data from auth.users metadata
+      const { data: { user: authUser } } = await supabase.auth.getUser()
 
-      if (userError) throw userError
+      if (!authUser) {
+        setLoading(false)
+        return
+      }
+
+      // Extract metadata from auth user
+      const userData = {
+        id: authUser.id,
+        email: authUser.email!,
+        role: authUser.user_metadata?.role as "student" | "company",
+        first_name: authUser.user_metadata?.first_name || '',
+        last_name: authUser.user_metadata?.last_name || '',
+      }
 
       let profileData: any = null
 
-      const userRole = userData?.role as "student" | "company" | undefined
-
-      if (userRole === 'student') {
-        const { data } = await supabase
+      // Fetch role-specific profile (may not exist yet)
+      if (userData.role === 'student') {
+        const { data, error } = await supabase
           .from('student_profiles')
           .select('*')
           .eq('user_id', userId)
-          .single()
-        profileData = { student_profile: data }
-      } else if (userRole === 'company') {
-        const { data } = await supabase
+          .maybeSingle()
+
+        // Only set profile if it exists, ignore 406 errors
+        if (!error) {
+          profileData = { student_profile: data }
+        }
+      } else if (userData.role === 'company') {
+        const { data, error } = await supabase
           .from('company_profiles')
           .select('*')
           .eq('user_id', userId)
-          .single()
-        profileData = { company_profile: data }
+          .maybeSingle()
+
+        // Only set profile if it exists, ignore 406 errors
+        if (!error) {
+          profileData = { company_profile: data }
+        }
       }
 
       setUser({ ...userData, ...profileData } as UserWithProfile)

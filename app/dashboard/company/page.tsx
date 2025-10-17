@@ -4,7 +4,6 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase/client"
 import { useAuth } from "@/lib/hooks/useAuth"
-import { ProtectedRoute } from "@/components/auth/ProtectedRoute"
 import { Navbar } from "@/components/shared/Navbar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -513,9 +512,5 @@ function CompanyDashboardContent() {
 }
 
 export default function CompanyDashboardPage() {
-  return (
-    <ProtectedRoute requireRole="company">
-      <CompanyDashboardContent />
-    </ProtectedRoute>
-  )
+  return <CompanyDashboardContent />
 }

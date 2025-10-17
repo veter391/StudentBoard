@@ -1,14 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import dynamicImport from "next/dynamic"
+import dynamic from "next/dynamic"
 import { useAuth } from "@/lib/hooks/useAuth"
 import { Spinner } from "@/components/ui/spinner"
 import { useRouter } from "next/navigation"
 
-export const dynamic = 'force-dynamic'
-
-const StudentProfileWizard = dynamicImport(
+const StudentProfileWizard = dynamic(
   () => import("@/components/profile/StudentProfileWizard").then((mod) => ({ default: mod.StudentProfileWizard })),
   {
     loading: () => (
@@ -23,7 +21,7 @@ const StudentProfileWizard = dynamicImport(
   }
 )
 
-const CompanyProfileWizard = dynamicImport(
+const CompanyProfileWizard = dynamic(
   () => import("@/components/profile/CompanyProfileWizard").then((mod) => ({ default: mod.CompanyProfileWizard })),
   {
     loading: () => (

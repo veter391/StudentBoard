@@ -92,6 +92,29 @@ export function StudentProfileWizard() {
     }
   }
 
+  // Check if current step is valid
+  const isCurrentStepValid = () => {
+    const allData = watch()
+
+    switch (currentStep) {
+      case 0:
+        return !!(
+          allData.university?.trim() &&
+          allData.degree?.trim() &&
+          allData.graduationYear &&
+          allData.location
+        )
+      case 1:
+        return !!(allData.bio?.trim() && allData.bio.length >= 50)
+      case 2:
+        return skills.length > 0
+      case 3:
+        return true // CV is optional
+      default:
+        return false
+    }
+  }
+
   const handleBack = () => {
     setCurrentStep((prev) => Math.max(prev - 1, 0))
   }
@@ -109,6 +132,7 @@ export function StudentProfileWizard() {
       // 1. Upload CV if exists
       let cvUrl = null
       if (cvFile) {
+        console.log('Uploading CV file...')
         const fileExt = cvFile.name.split(".").pop()
         const fileName = `${user?.id}-${Date.now()}.${fileExt}`
         const { data: uploadData, error: uploadError } = await supabase.storage
@@ -116,7 +140,8 @@ export function StudentProfileWizard() {
           .upload(fileName, cvFile)
 
         if (uploadError) {
-          throw new Error("Error al subir el CV")
+          console.error('CV upload error:', uploadError)
+          throw new Error(`Error al subir el CV: ${uploadError.message}`)
         }
 
         const { data: publicUrlData } = supabase.storage
@@ -124,6 +149,7 @@ export function StudentProfileWizard() {
           .getPublicUrl(fileName)
 
         cvUrl = publicUrlData.publicUrl
+        console.log('CV uploaded successfully:', cvUrl)
       }
 
       // 2. Combine all form data
@@ -132,25 +158,39 @@ export function StudentProfileWizard() {
       // 3. Update student profile
       if (!user?.id) throw new Error("Usuario no autenticado")
 
-      const { error: profileError } = await supabase
+      const profileData = {
+        user_id: user.id,
+        university: allData.university,
+        degree: allData.degree,
+        graduation_year: parseInt(allData.graduationYear),
+        location: allData.location,
+        bio: allData.bio,
+        skills,
+        github_url: allData.githubUrl || null,
+        linkedin_url: allData.linkedinUrl || null,
+        portfolio_url: allData.portfolioUrl || null,
+        cv_url: cvUrl,
+      }
+
+      console.log('Upserting student profile...', profileData)
+
+      // Use UPSERT to create or update the profile
+      const { data: upsertResult, error: profileError } = await supabase
         .from("student_profiles")
-        .update({
-          university: allData.university,
-          degree: allData.degree,
-          graduation_year: parseInt(allData.graduationYear),
-          location: allData.location,
-          bio: allData.bio,
-          skills,
-          github_url: allData.githubUrl || null,
-          linkedin_url: allData.linkedinUrl || null,
-          portfolio_url: allData.portfolioUrl || null,
-          cv_url: cvUrl,
-        } as never)
-        .eq("user_id", user.id)
+        .upsert(profileData as never, {
+          onConflict: 'user_id',
+          ignoreDuplicates: false
+        })
+        .select()
+
+      console.log('Profile upsert result:', { upsertResult, profileError })
 
       if (profileError) {
-        throw new Error("Error al guardar el perfil")
+        console.error('Profile upsert error:', profileError)
+        throw new Error(`Error al guardar el perfil: ${profileError.message}`)
       }
+
+      console.log('Profile saved successfully!')
 
       toast({
         variant: "success",
@@ -158,8 +198,12 @@ export function StudentProfileWizard() {
         description: "Tu perfil ha sido configurado exitosamente",
       })
 
-      router.push("/dashboard")
+      // Small delay to ensure data is persisted
+      setTimeout(() => {
+        router.push("/dashboard")
+      }, 500)
     } catch (error: any) {
+      console.error('Form submission error:', error)
       toast({
         variant: "destructive",
         title: "Error",
@@ -460,12 +504,18 @@ export function StudentProfileWizard() {
                 </Button>
 
                 {currentStep < totalSteps - 1 ? (
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting || !isCurrentStepValid()}
+                  >
                     Siguiente
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting || !isCurrentStepValid()}
+                  >
                     {isSubmitting ? (
                       "Guardando..."
                     ) : (

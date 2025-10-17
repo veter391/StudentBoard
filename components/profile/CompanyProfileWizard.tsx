@@ -76,6 +76,27 @@ export function CompanyProfileWizard() {
     }
   }
 
+  // Check if current step is valid
+  const isCurrentStepValid = () => {
+    const allData = watch()
+
+    switch (currentStep) {
+      case 0:
+        return !!(
+          allData.companyName?.trim() &&
+          allData.industry &&
+          allData.companySize &&
+          allData.location?.trim()
+        )
+      case 1:
+        return !!(allData.description?.trim() && allData.description.length >= 100)
+      case 2:
+        return true // Logo is optional
+      default:
+        return false
+    }
+  }
+
   const handleBack = () => {
     setCurrentStep((prev) => Math.max(prev - 1, 0))
   }
@@ -379,12 +400,12 @@ export function CompanyProfileWizard() {
                 </Button>
 
                 {currentStep < totalSteps - 1 ? (
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button type="submit" disabled={isSubmitting || !isCurrentStepValid()}>
                     Siguiente
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button type="submit" disabled={isSubmitting || !isCurrentStepValid()}>
                     {isSubmitting ? (
                       "Guardando..."
                     ) : (

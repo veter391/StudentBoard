@@ -1,11 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
 import { supabase } from "@/lib/supabase/client"
-import { registerSchema, type RegisterInput } from "@/lib/validations/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,38 +11,44 @@ import { useToast } from "@/components/ui/use-toast"
 import Link from "next/link"
 
 export function RegisterForm() {
-  const router = useRouter()
   const { toast } = useToast()
+  const [role, setRole] = useState<"student" | "company">("student")
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [university, setUniversity] = useState("")
+  const [degree, setDegree] = useState("")
+  const [companyName, setCompanyName] = useState("")
   const [isLoading, setIsLoading] = useState(false)
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors },
-  } = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: {
-      role: "student",
-    },
-  })
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault()
 
-  const selectedRole = watch("role")
+    if (!firstName || !lastName || !email || !password) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Por favor completa todos los campos obligatorios",
+      })
+      return
+    }
 
-  const onSubmit = async (data: RegisterInput) => {
     setIsLoading(true)
 
     try {
-      // 1. Create auth user
+      // Create auth user with metadata
       const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: data.email,
-        password: data.password,
+        email,
+        password,
         options: {
           data: {
-            first_name: data.firstName,
-            last_name: data.lastName,
-            role: data.role,
+            first_name: firstName,
+            last_name: lastName,
+            role: role,
+            university: role === "student" ? university : null,
+            degree: role === "student" ? degree : null,
+            company_name: role === "company" ? companyName : null,
           },
         },
       })
@@ -57,6 +59,7 @@ export function RegisterForm() {
           title: "Error de registro",
           description: authError.message,
         })
+        setIsLoading(false)
         return
       }
 
@@ -64,66 +67,40 @@ export function RegisterForm() {
         toast({
           variant: "destructive",
           title: "Error",
-          description: "No se pudo crear la cuenta. Por favor, inténtalo de nuevo.",
+          description: "No se pudo crear la cuenta",
         })
+        setIsLoading(false)
         return
       }
 
-      // 2. Create user profile in database
-      const { error: profileError } = await supabase.from("users").insert({
-        id: authData.user.id,
-        email: data.email,
-        role: data.role,
-        first_name: data.firstName,
-        last_name: data.lastName,
-      } as never)
-
-      if (profileError) {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Error al crear el perfil de usuario",
-        })
-        return
-      }
-
-      // 3. Create role-specific profile
-      if (data.role === "student") {
-        const { error: studentError } = await supabase.from("student_profiles").insert({
+      // Create role-specific profile
+      if (role === "student") {
+        await supabase.from("student_profiles").insert({
           user_id: authData.user.id,
-          university: data.university || null,
-          degree: data.degree || null,
+          university: university || null,
+          degree: degree || null,
         } as never)
-
-        if (studentError) {
-          console.error("Error creating student profile:", studentError)
-        }
-      } else if (data.role === "company") {
-        const { error: companyError } = await supabase.from("company_profiles").insert({
+      } else if (role === "company") {
+        await supabase.from("company_profiles").insert({
           user_id: authData.user.id,
-          company_name: data.companyName || null,
+          company_name: companyName || null,
         } as never)
-
-        if (companyError) {
-          console.error("Error creating company profile:", companyError)
-        }
       }
 
       toast({
         variant: "success",
         title: "¡Cuenta creada!",
-        description: "Revisa tu email para confirmar tu cuenta con el código",
+        description: "Revisa tu email para confirmar tu cuenta",
       })
 
-      // Redirect to email confirmation with code
-      router.push(`/auth/confirmar-email?email=${encodeURIComponent(data.email)}`)
+      // Redirect to confirmation
+      window.location.href = `/auth/confirmar-email?email=${encodeURIComponent(email)}`
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo.",
+        description: "Ha ocurrido un error inesperado",
       })
-    } finally {
       setIsLoading(false)
     }
   }
@@ -137,15 +114,11 @@ export function RegisterForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleRegister} className="space-y-4">
         {/* Role Selection */}
         <div className="space-y-2">
           <Label>Tipo de cuenta</Label>
-          <RadioGroup
-            value={selectedRole}
-            onValueChange={(value) => setValue("role", value as "student" | "company")}
-            disabled={isLoading}
-          >
+          <RadioGroup value={role} onValueChange={(value) => setRole(value as "student" | "company")}>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="student" id="student" />
               <Label htmlFor="student" className="font-normal cursor-pointer">
@@ -159,9 +132,6 @@ export function RegisterForm() {
               </Label>
             </div>
           </RadioGroup>
-          {errors.role && (
-            <p className="text-sm text-destructive">{errors.role.message}</p>
-          )}
         </div>
 
         {/* Name Fields */}
@@ -171,12 +141,11 @@ export function RegisterForm() {
             <Input
               id="firstName"
               placeholder="Juan"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
               disabled={isLoading}
-              {...register("firstName")}
+              required
             />
-            {errors.firstName && (
-              <p className="text-sm text-destructive">{errors.firstName.message}</p>
-            )}
           </div>
 
           <div className="space-y-2">
@@ -184,12 +153,11 @@ export function RegisterForm() {
             <Input
               id="lastName"
               placeholder="García"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
               disabled={isLoading}
-              {...register("lastName")}
+              required
             />
-            {errors.lastName && (
-              <p className="text-sm text-destructive">{errors.lastName.message}</p>
-            )}
           </div>
         </div>
 
@@ -200,12 +168,11 @@ export function RegisterForm() {
             id="email"
             type="email"
             placeholder="tu@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             disabled={isLoading}
-            {...register("email")}
+            required
           />
-          {errors.email && (
-            <p className="text-sm text-destructive">{errors.email.message}</p>
-          )}
         </div>
 
         {/* Password */}
@@ -215,28 +182,26 @@ export function RegisterForm() {
             id="password"
             type="password"
             placeholder="Mínimo 8 caracteres"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             disabled={isLoading}
-            {...register("password")}
+            required
+            minLength={8}
           />
-          {errors.password && (
-            <p className="text-sm text-destructive">{errors.password.message}</p>
-          )}
         </div>
 
         {/* Conditional Fields */}
-        {selectedRole === "student" && (
+        {role === "student" && (
           <>
             <div className="space-y-2">
               <Label htmlFor="university">Universidad (opcional)</Label>
               <Input
                 id="university"
                 placeholder="Universidad Complutense de Madrid"
+                value={university}
+                onChange={(e) => setUniversity(e.target.value)}
                 disabled={isLoading}
-                {...register("university")}
               />
-              {errors.university && (
-                <p className="text-sm text-destructive">{errors.university.message}</p>
-              )}
             </div>
 
             <div className="space-y-2">
@@ -244,28 +209,24 @@ export function RegisterForm() {
               <Input
                 id="degree"
                 placeholder="Ingeniería Informática"
+                value={degree}
+                onChange={(e) => setDegree(e.target.value)}
                 disabled={isLoading}
-                {...register("degree")}
               />
-              {errors.degree && (
-                <p className="text-sm text-destructive">{errors.degree.message}</p>
-              )}
             </div>
           </>
         )}
 
-        {selectedRole === "company" && (
+        {role === "company" && (
           <div className="space-y-2">
             <Label htmlFor="companyName">Nombre de la empresa (opcional)</Label>
             <Input
               id="companyName"
               placeholder="Mi Empresa S.L."
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
               disabled={isLoading}
-              {...register("companyName")}
             />
-            {errors.companyName && (
-              <p className="text-sm text-destructive">{errors.companyName.message}</p>
-            )}
           </div>
         )}
 
@@ -285,11 +246,19 @@ export function RegisterForm() {
         </Button>
       </form>
 
-      <div className="text-center text-sm">
-        <span className="text-muted-foreground">¿Ya tienes una cuenta? </span>
-        <Link href="/auth/login" className="text-primary hover:underline font-medium">
-          Inicia sesión
-        </Link>
+      <div className="text-center text-sm space-y-2">
+        <div>
+          <span className="text-muted-foreground">¿Ya tienes una cuenta? </span>
+          <Link href="/auth/login" className="text-primary hover:underline font-medium">
+            Inicia sesión
+          </Link>
+        </div>
+        <div className="text-xs text-muted-foreground">
+          ¿Ya te registraste?{" "}
+          <Link href="/auth/confirmar-email" className="text-primary hover:underline font-medium">
+            Confirmar email
+          </Link>
+        </div>
       </div>
     </div>
   )

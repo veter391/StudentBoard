@@ -19,6 +19,16 @@ interface FileUploadProps {
   className?: string
 }
 
+// Helper function to check if value is a File object
+const isFileObject = (value: any): value is File => {
+  return value !== null &&
+         value !== undefined &&
+         typeof value === 'object' &&
+         'name' in value &&
+         'size' in value &&
+         'type' in value
+}
+
 export function FileUpload({
   accept = { "application/pdf": [".pdf"] },
   maxSize = 5 * 1024 * 1024, // 5MB default
@@ -64,8 +74,8 @@ export function FileUpload({
     disabled,
   })
 
-  const hasFile = currentFile instanceof File || (typeof currentFile === "string" && currentFile)
-  const fileName = currentFile instanceof File ? currentFile.name :
+  const hasFile = currentFile !== null && currentFile !== undefined
+  const fileName = isFileObject(currentFile) ? currentFile.name :
                    typeof currentFile === "string" ? currentFile.split("/").pop() : ""
 
   return (
@@ -110,7 +120,7 @@ export function FileUpload({
             </div>
             <div>
               <p className="text-sm font-medium text-gray-900">{fileName}</p>
-              {currentFile instanceof File && (
+              {isFileObject(currentFile) && (
                 <p className="text-xs text-gray-500">
                   {(currentFile.size / 1024 / 1024).toFixed(2)} MB
                 </p>

@@ -42,9 +42,23 @@ export function Navbar() {
 
   if (loading) {
     return (
-      <nav className="border-b bg-white">
+      <nav className="border-b bg-white sticky top-0 z-50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+          <div className="flex justify-between items-center h-14 sm:h-16">
+            <div className="flex items-center">
+              <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
+                <Image
+                  src="/images/logo.jpg"
+                  alt="StudentBoard"
+                  width={120}
+                  height={40}
+                  className="h-8 sm:h-10 w-auto transition-transform group-hover:scale-105"
+                />
+                <span className="text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent hidden sm:block">
+                  StudentBoard
+                </span>
+              </Link>
+            </div>
             <div className="flex items-center">
               <Spinner size="sm" />
             </div>
@@ -55,37 +69,37 @@ export function Navbar() {
   }
 
   return (
-    <nav className="border-b bg-white sticky top-0 z-50">
+    <nav className="border-b bg-white sticky top-0 z-50 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
+        <div className="flex justify-between items-center h-14 sm:h-16">
           {/* Logo */}
           <div className="flex items-center">
-            <Link href="/" className="flex items-center gap-3 group">
+            <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
               <Image
                 src="/images/logo.jpg"
                 alt="StudentBoard"
                 width={120}
                 height={40}
-                className="h-10 w-auto transition-transform group-hover:scale-105"
+                className="h-8 sm:h-10 w-auto transition-transform group-hover:scale-105"
               />
-              <span className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent hidden sm:block">
+              <span className="text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent hidden sm:block">
                 StudentBoard
               </span>
             </Link>
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
+          <div className="hidden md:flex items-center space-x-6 lg:space-x-8">
             <Link
               href="/opportunities"
-              className="text-gray-700 hover:text-primary transition-colors"
+              className="text-sm lg:text-base text-gray-700 hover:text-primary transition-colors font-medium"
             >
               Oportunidades
             </Link>
             {user?.role === "company" && (
               <Link
                 href="/dashboard/company/publicar"
-                className="text-gray-700 hover:text-primary transition-colors"
+                className="text-sm lg:text-base text-gray-700 hover:text-primary transition-colors font-medium"
               >
                 Publicar Oferta
               </Link>
@@ -149,9 +163,9 @@ export function Navbar() {
                           className="w-full justify-start"
                           asChild
                         >
-                          <Link href="/profile">
+                          <Link href="/profile/ver">
                             <User className="h-4 w-4 mr-2" />
-                            Editar Perfil
+                            Ver Mi Perfil
                           </Link>
                         </Button>
 
@@ -211,10 +225,10 @@ export function Navbar() {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t py-4 space-y-4">
+          <div className="md:hidden border-t py-3 space-y-2 bg-white">
             <Link
               href="/opportunities"
-              className="block text-gray-700 hover:text-primary transition-colors"
+              className="block px-3 py-2.5 text-base text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-all font-medium"
               onClick={() => setMobileMenuOpen(false)}
             >
               Oportunidades
@@ -222,7 +236,7 @@ export function Navbar() {
             {user?.role === "company" && (
               <Link
                 href="/dashboard/company/publicar"
-                className="block text-gray-700 hover:text-primary transition-colors"
+                className="block px-3 py-2.5 text-base text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-all font-medium"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Publicar Oferta
@@ -230,21 +244,21 @@ export function Navbar() {
             )}
             <Link
               href="/about-us"
-              className="block text-gray-700 hover:text-primary transition-colors"
+              className="block px-3 py-2.5 text-base text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-all font-medium"
               onClick={() => setMobileMenuOpen(false)}
             >
               Sobre Nosotros
             </Link>
 
-            <div className="pt-4 border-t space-y-2">
+            <div className="pt-3 mt-3 border-t space-y-2">
               {!isAuthenticated ? (
                 <>
-                  <Button variant="outline" className="w-full" asChild>
+                  <Button variant="outline" className="w-full text-sm sm:text-base" asChild>
                     <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)}>
                       Iniciar Sesión
                     </Link>
                   </Button>
-                  <Button className="w-full" asChild>
+                  <Button className="w-full text-sm sm:text-base" asChild>
                     <Link href="/auth/registro" onClick={() => setMobileMenuOpen(false)}>
                       Registrarse
                     </Link>
@@ -252,19 +266,19 @@ export function Navbar() {
                 </>
               ) : (
                 <>
-                  <Button variant="outline" className="w-full" asChild>
+                  <Button variant="outline" className="w-full text-sm sm:text-base" asChild>
                     <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)}>
                       Dashboard
                     </Link>
                   </Button>
-                  <Button variant="outline" className="w-full" asChild>
-                    <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
-                      Mi Perfil
+                  <Button variant="outline" className="w-full text-sm sm:text-base" asChild>
+                    <Link href="/profile/ver" onClick={() => setMobileMenuOpen(false)}>
+                      Ver Mi Perfil
                     </Link>
                   </Button>
                   <Button
                     variant="outline"
-                    className="w-full text-destructive hover:text-destructive"
+                    className="w-full text-sm sm:text-base text-destructive hover:text-destructive"
                     onClick={handleSignOut}
                     disabled={isSigningOut}
                   >

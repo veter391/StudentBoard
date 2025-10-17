@@ -6,7 +6,6 @@ export const dynamic = 'force-dynamic'
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase/client"
 import { useAuth } from "@/lib/hooks/useAuth"
-import { ProtectedRoute } from "@/components/auth/ProtectedRoute"
 import { Navbar } from "@/components/shared/Navbar"
 import { Footer } from "@/components/shared/Footer"
 import { Button } from "@/components/ui/button"
@@ -57,28 +56,43 @@ function DashboardContent() {
       const { data: profileData } = await supabase
         .from("student_profiles")
         .select("*")
-        .eq("id", user.id)
+        .eq("user_id", user.id)
         .single()
 
       setStudentProfile(profileData)
 
-      // Fetch applications
+      // Fetch applications with opportunities only
       const { data: applicationsData } = await supabase
         .from("applications")
         .select(`
           *,
-          opportunity:opportunities(
-            *,
-            company:users!opportunities_company_id_fkey(
-              id,
-              company_profile:company_profiles(company_name, logo_url)
-            )
-          )
+          opportunity:opportunities(*)
         `)
         .eq("student_id", user.id)
-        .order("created_at", { ascending: false })
+        .order("applied_at", { ascending: false })
 
       const applications = applicationsData || []
+
+      // Get unique company IDs and fetch company profiles
+      if (applications.length > 0) {
+        const companyIds = [...new Set(applications.map((a: any) => a.opportunity?.company_id).filter(Boolean))]
+
+        if (companyIds.length > 0) {
+          const { data: companiesData } = await supabase
+            .from("company_profiles")
+            .select("user_id, company_name, logo_url")
+            .in("user_id", companyIds)
+
+          const companiesMap = new Map(companiesData?.map((c: any) => [c.user_id, c]) || [])
+
+          // Enrich applications with company data
+          applications.forEach((app: any) => {
+            if (app.opportunity) {
+              app.opportunity.company_profiles = companiesMap.get(app.opportunity.company_id) || null
+            }
+          })
+        }
+      }
 
       // Calculate stats
       const totalApplications = applications.length
@@ -119,19 +133,37 @@ function DashboardContent() {
       // Fetch recommended opportunities (active, not applied to)
       const appliedIds = applications.map((a: any) => a.opportunity_id)
 
-      const { data: recommendedData } = await supabase
+      let recommendedQuery = supabase
         .from("opportunities")
-        .select(`
-          *,
-          company:users!opportunities_company_id_fkey(
-            id,
-            company_profile:company_profiles(company_name, logo_url)
-          )
-        `)
+        .select("*")
         .eq("status", "active")
-        .not("id", "in", `(${appliedIds.join(",") || "null"})`)
+
+      // Only filter out applied opportunities if there are any
+      if (appliedIds.length > 0) {
+        recommendedQuery = recommendedQuery.not("id", "in", `(${appliedIds.join(",")})`)
+      }
+
+      const { data: recommendedData } = await recommendedQuery
         .order("created_at", { ascending: false })
         .limit(3)
+
+      // Fetch company profiles for recommended opportunities
+      if (recommendedData && recommendedData.length > 0) {
+        const recCompanyIds = [...new Set(recommendedData.map((o: any) => o.company_id).filter(Boolean))]
+
+        if (recCompanyIds.length > 0) {
+          const { data: recCompaniesData } = await supabase
+            .from("company_profiles")
+            .select("user_id, company_name, logo_url")
+            .in("user_id", recCompanyIds)
+
+          const recCompaniesMap = new Map(recCompaniesData?.map((c: any) => [c.user_id, c]) || [])
+
+          recommendedData.forEach((opp: any) => {
+            opp.company_profiles = recCompaniesMap.get(opp.company_id) || null
+          })
+        }
+      }
 
       setRecommendedOpportunities(recommendedData || [])
     } catch (error) {
@@ -311,10 +343,10 @@ function DashboardContent() {
                       key={activity.id}
                       className="flex items-start gap-4 p-4 rounded-lg border hover:border-primary/50 transition-colors"
                     >
-                      {activity.opportunity?.company?.company_profile?.logo_url ? (
+                      {activity.opportunity?.company_profiles?.logo_url ? (
                         <div className="h-12 w-12 rounded-lg overflow-hidden border bg-white flex-shrink-0">
                           <Image
-                            src={activity.opportunity.company.company_profile.logo_url}
+                            src={activity.opportunity.company_profiles.logo_url}
                             alt="Company"
                             width={48}
                             height={48}
@@ -332,7 +364,7 @@ function DashboardContent() {
                           {activity.opportunity?.title}
                         </h4>
                         <p className="text-xs text-gray-600 mb-2">
-                          {activity.opportunity?.company?.company_profile?.company_name}
+                          {activity.opportunity?.company_profiles?.company_name}
                         </p>
                         <div className="flex items-center gap-2">
                           <Badge
@@ -400,10 +432,10 @@ function DashboardContent() {
                   >
                     <div className="border rounded-lg p-4 hover:shadow-lg transition-all duration-300 hover:border-primary/50 h-full">
                       <div className="flex items-start gap-3 mb-3">
-                        {opportunity.company?.company_profile?.logo_url ? (
+                        {opportunity.company_profiles?.logo_url ? (
                           <div className="h-12 w-12 rounded-lg overflow-hidden border bg-white flex-shrink-0">
                             <Image
-                              src={opportunity.company.company_profile.logo_url}
+                              src={opportunity.company_profiles.logo_url}
                               alt="Company"
                               width={48}
                               height={48}
@@ -421,7 +453,7 @@ function DashboardContent() {
                             {opportunity.title}
                           </h3>
                           <p className="text-xs text-gray-600">
-                            {opportunity.company?.company_profile?.company_name}
+                            {opportunity.company_profiles?.company_name}
                           </p>
                         </div>
                       </div>
@@ -525,9 +557,5 @@ function DashboardContent() {
 }
 
 export default function DashboardPage() {
-  return (
-    <ProtectedRoute requireRole="student">
-      <DashboardContent />
-    </ProtectedRoute>
-  )
+  return <DashboardContent />
 }

@@ -1,11 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { useRouter, useSearchParams } from "next/navigation"
 import { supabase } from "@/lib/supabase/client"
-import { loginSchema, type LoginInput } from "@/lib/validations/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,24 +12,30 @@ import Link from "next/link"
 
 export function LoginForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { toast } = useToast()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
-  })
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
 
-  const onSubmit = async (data: LoginInput) => {
+    if (!email || !password) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Por favor completa todos los campos",
+      })
+      return
+    }
+
     setIsLoading(true)
 
     try {
       const { data: authData, error } = await supabase.auth.signInWithPassword({
-        email: data.email,
-        password: data.password,
+        email,
+        password,
       })
 
       if (error) {
@@ -43,38 +46,45 @@ export function LoginForm() {
             ? "Email o contraseña incorrectos"
             : error.message,
         })
+        setIsLoading(false)
         return
       }
 
       if (authData.user) {
+        // Get redirect parameter from URL or default based on role
+        const redirectParam = searchParams.get('redirect')
+        const userRole = authData.user.user_metadata?.role
+
+        // Determine destination
+        let destination: string
+        if (redirectParam && redirectParam !== '/auth/login' && !redirectParam.includes('.well-known') && !redirectParam.includes('test-auth')) {
+          destination = redirectParam
+        } else {
+          destination = userRole === "company" ? "/dashboard/company" : "/dashboard"
+        }
+
+        // Show success message
         toast({
-          variant: "success",
           title: "¡Bienvenido!",
-          description: "Has iniciado sesión correctamente",
+          description: "Redirigiendo al dashboard...",
         })
 
-        // Redirect based on user role
-        const { data: profile } = await supabase
-          .from("users")
-          .select("role")
-          .eq("id", authData.user.id)
-          .single() as { data: { role: "student" | "company" } | null }
+        // Small delay to let cookies propagate
+        await new Promise(resolve => setTimeout(resolve, 300))
 
-        if (profile?.role === "student") {
-          router.push("/dashboard")
-        } else if (profile?.role === "company") {
-          router.push("/dashboard/company")
-        } else {
-          router.push("/dashboard")
-        }
+        // Force full page reload to ensure middleware sees the session
+        window.location.href = destination
+
+        // Keep loading state active during redirect
+        return
       }
     } catch (error) {
+      console.error('Login error:', error)
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo.",
+        description: "Ha ocurrido un error inesperado",
       })
-    } finally {
       setIsLoading(false)
     }
   }
@@ -88,19 +98,18 @@ export function LoginForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleLogin} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
             type="email"
             placeholder="tu@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             disabled={isLoading}
-            {...register("email")}
+            required
           />
-          {errors.email && (
-            <p className="text-sm text-destructive">{errors.email.message}</p>
-          )}
         </div>
 
         <div className="space-y-2">
@@ -109,12 +118,11 @@ export function LoginForm() {
             id="password"
             type="password"
             placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             disabled={isLoading}
-            {...register("password")}
+            required
           />
-          {errors.password && (
-            <p className="text-sm text-destructive">{errors.password.message}</p>
-          )}
         </div>
 
         <div className="flex items-center justify-between">

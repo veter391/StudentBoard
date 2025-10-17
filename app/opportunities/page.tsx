@@ -41,24 +41,36 @@ export default function OpportunitiesPage() {
 
   const fetchOpportunities = async () => {
     try {
-      const { data, error } = await supabase
+      const { data: oppsData, error: oppsError } = await supabase
         .from("opportunities")
-        .select(`
-          *,
-          company:users!opportunities_company_id_fkey(
-            id,
-            first_name,
-            last_name,
-            company_profile:company_profiles(company_name, logo_url)
-          )
-        `)
+        .select("*")
         .eq("status", "active")
         .order("created_at", { ascending: false })
 
-      if (error) throw error
+      if (oppsError) throw oppsError
 
-      setOpportunities(data || [])
-      setFilteredOpportunities(data || [])
+      // Fetch company profiles
+      if (oppsData && oppsData.length > 0) {
+        const companyIds = [...new Set(oppsData.map((o: any) => o.company_id).filter(Boolean))]
+
+        if (companyIds.length > 0) {
+          const { data: companiesData, error: companiesError } = await supabase
+            .from("company_profiles")
+            .select("user_id, company_name, logo_url")
+            .in("user_id", companyIds)
+
+          if (companiesError) throw companiesError
+
+          const companiesMap = new Map(companiesData?.map((c: any) => [c.user_id, c]) || [])
+
+          oppsData.forEach((opp: any) => {
+            opp.company_profiles = companiesMap.get(opp.company_id) || null
+          })
+        }
+      }
+
+      setOpportunities(oppsData || [])
+      setFilteredOpportunities(oppsData || [])
     } catch (error) {
       console.error("Error fetching opportunities:", error)
       toast({
@@ -78,7 +90,7 @@ export default function OpportunitiesPage() {
       const { data, error } = await supabase
         .from("saved_opportunities")
         .select("opportunity_id")
-        .eq("user_id", user.id)
+        .eq("student_id", user.id)
 
       if (error) throw error
 
@@ -101,7 +113,7 @@ export default function OpportunitiesPage() {
 
     try {
       const { error } = await supabase.from("saved_opportunities").insert({
-        user_id: user.id,
+        student_id: user.id,
         opportunity_id: opportunityId,
       } as never)
 
@@ -129,7 +141,7 @@ export default function OpportunitiesPage() {
       const { error } = await supabase
         .from("saved_opportunities")
         .delete()
-        .eq("user_id", user.id)
+        .eq("student_id", user.id)
         .eq("opportunity_id", opportunityId)
 
       if (error) throw error
@@ -163,7 +175,7 @@ export default function OpportunitiesPage() {
         (opp) =>
           opp.title.toLowerCase().includes(searchLower) ||
           opp.description.toLowerCase().includes(searchLower) ||
-          opp.company?.company_profile?.company_name.toLowerCase().includes(searchLower)
+          opp.company_profiles?.company_name?.toLowerCase().includes(searchLower)
       )
     }
 
@@ -206,15 +218,15 @@ export default function OpportunitiesPage() {
       <Navbar />
 
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-primary to-secondary text-white py-12">
+      <div className="bg-gradient-to-r from-primary to-secondary text-white py-8 sm:py-10 md:py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center space-x-4 mb-4">
-            <div className="h-16 w-16 bg-white/20 rounded-full flex items-center justify-center">
-              <Briefcase className="h-8 w-8" />
+          <div className="flex items-center space-x-3 sm:space-x-4">
+            <div className="h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+              <Briefcase className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold">Explora Oportunidades</h1>
-              <p className="text-lg text-white/90 mt-2">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold">Explora Oportunidades</h1>
+              <p className="text-sm sm:text-base md:text-lg text-white/90 mt-1 sm:mt-2">
                 {filteredOpportunities.length} oportunidades disponibles
               </p>
             </div>
@@ -223,13 +235,13 @@ export default function OpportunitiesPage() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex gap-8">
+      <div className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
           {/* Filters Sidebar */}
           <aside
             className={`${
               showFilters ? "block" : "hidden"
-            } lg:block w-80 flex-shrink-0 space-y-6 self-start sticky top-8`}
+            } lg:block w-full lg:w-80 flex-shrink-0 space-y-6 lg:self-start lg:sticky lg:top-20`}
           >
             <OpportunityFilters onFilterChange={handleFilterChange} isLoading={isLoading} />
           </aside>
@@ -237,39 +249,41 @@ export default function OpportunitiesPage() {
           {/* Opportunities Grid */}
           <main className="flex-1 min-w-0">
             {/* Controls */}
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setShowFilters(!showFilters)}
-                className="lg:hidden"
+                className="lg:hidden w-full sm:w-auto"
               >
                 <Filter className="h-4 w-4 mr-2" />
                 {showFilters ? "Ocultar" : "Mostrar"} Filtros
               </Button>
 
-              <div className="flex items-center gap-2 ml-auto">
-                <span className="text-sm text-gray-600 mr-2">Vista:</span>
+              <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
+                <span className="text-xs sm:text-sm text-gray-600 mr-1 sm:mr-2">Vista:</span>
                 <Button
                   variant={viewMode === "grid" ? "default" : "outline"}
                   size="sm"
                   onClick={() => setViewMode("grid")}
+                  className="flex-1 sm:flex-initial"
                 >
-                  <Grid3x3 className="h-4 w-4" />
+                  <Grid3x3 className="h-3 w-3 sm:h-4 sm:w-4" />
                 </Button>
                 <Button
                   variant={viewMode === "list" ? "default" : "outline"}
                   size="sm"
                   onClick={() => setViewMode("list")}
+                  className="flex-1 sm:flex-initial"
                 >
-                  <List className="h-4 w-4" />
+                  <List className="h-3 w-3 sm:h-4 sm:w-4" />
                 </Button>
               </div>
             </div>
 
             {/* Results Count */}
             <div className="mb-4">
-              <p className="text-sm text-gray-600">
+              <p className="text-xs sm:text-sm text-gray-600">
                 Mostrando <strong>{filteredOpportunities.length}</strong> de{" "}
                 <strong>{opportunities.length}</strong> oportunidades
               </p>
@@ -277,17 +291,17 @@ export default function OpportunitiesPage() {
 
             {/* Opportunities Grid/List */}
             {filteredOpportunities.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="h-24 w-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Briefcase className="h-12 w-12 text-gray-400" />
+              <div className="text-center py-12 sm:py-16 px-4">
+                <div className="h-20 w-20 sm:h-24 sm:w-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Briefcase className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
                   No se encontraron oportunidades
                 </h3>
-                <p className="text-gray-600 mb-6">
+                <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">
                   Intenta ajustar tus filtros o buscar con otros términos
                 </p>
-                <Button onClick={() => handleFilterChange({ search: "", types: [], locations: [], locationTypes: [] })}>
+                <Button onClick={() => handleFilterChange({ search: "", types: [], locations: [], locationTypes: [] })} className="text-sm sm:text-base">
                   Limpiar filtros
                 </Button>
               </div>
@@ -295,8 +309,8 @@ export default function OpportunitiesPage() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid grid-cols-1 md:grid-cols-2 gap-6"
-                    : "space-y-4"
+                    ? "grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6"
+                    : "space-y-3 sm:space-y-4"
                 }
               >
                 {filteredOpportunities.map((opportunity) => (
@@ -305,10 +319,10 @@ export default function OpportunitiesPage() {
                     id={opportunity.id}
                     title={opportunity.title}
                     company={
-                      opportunity.company?.company_profile?.company_name ||
+                      opportunity.company_profiles?.company_name ||
                       "Empresa Confidencial"
                     }
-                    companyLogo={opportunity.company?.company_profile?.logo_url}
+                    companyLogo={opportunity.company_profiles?.logo_url}
                     location={opportunity.location}
                     locationType={opportunity.location_type}
                     type={opportunity.type}

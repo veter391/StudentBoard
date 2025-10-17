@@ -63,23 +63,46 @@ function ApplicationsPageContent() {
     if (!user?.id) return
 
     try {
-      const { data, error } = await supabase
+      // Fetch applications with opportunities only
+      const { data: appsData, error: appsError } = await supabase
         .from("applications")
         .select(`
           *,
-          opportunity:opportunities(
-            *,
-            company:users!opportunities_company_id_fkey(
-              id,
-              company_profile:company_profiles(company_name, logo_url)
-            )
-          )
+          opportunity:opportunities(*)
         `)
         .eq("student_id", user.id)
         .order("created_at", { ascending: false })
 
-      if (error) throw error
-      setApplications(data || [])
+      if (appsError) throw appsError
+
+      // Get unique company IDs from opportunities
+      const companyIds = [...new Set(appsData?.map((app: any) => app.opportunity?.company_id).filter(Boolean) || [])]
+
+      if (companyIds.length === 0) {
+        setApplications(appsData || [])
+        return
+      }
+
+      // Fetch company profiles for those IDs
+      const { data: companiesData, error: companiesError } = await supabase
+        .from("company_profiles")
+        .select("user_id, company_name, logo_url")
+        .in("user_id", companyIds)
+
+      if (companiesError) throw companiesError
+
+      // Map company profiles to opportunities
+      const companiesMap = new Map(companiesData?.map((c: any) => [c.user_id, c]) || [])
+
+      const enrichedApps = appsData?.map((app: any) => ({
+        ...app,
+        opportunity: {
+          ...app.opportunity,
+          company_profiles: companiesMap.get(app.opportunity?.company_id) || null
+        }
+      })) || []
+
+      setApplications(enrichedApps)
     } catch (error) {
       console.error("Error fetching applications:", error)
     } finally {
@@ -254,10 +277,10 @@ function ApplicationsPageContent() {
                       <CardContent className="p-6">
                         <div className="flex items-start gap-4">
                           {/* Company Logo */}
-                          {application.opportunity?.company?.company_profile?.logo_url ? (
+                          {application.opportunity?.company_profiles?.logo_url ? (
                             <div className="h-14 w-14 rounded-lg overflow-hidden border bg-white flex-shrink-0">
                               <Image
-                                src={application.opportunity.company.company_profile.logo_url}
+                                src={application.opportunity.company_profiles.logo_url}
                                 alt="Company"
                                 width={56}
                                 height={56}
@@ -279,7 +302,7 @@ function ApplicationsPageContent() {
                                 </h3>
                                 <p className="text-sm text-gray-600 flex items-center gap-1">
                                   <Building2 className="h-3 w-3" />
-                                  {application.opportunity?.company?.company_profile?.company_name ||
+                                  {application.opportunity?.company_profiles?.company_name ||
                                     "Empresa"}
                                 </p>
                               </div>

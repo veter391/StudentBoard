@@ -17,28 +17,43 @@ Plataforma moderna para conectar estudiantes con oportunidades profesionales (pr
 - ✅ **Mobile-first** - Responsive en todos los dispositivos
 - ✅ **100% en Español** - Optimizado para España
 
+## 👋 ¡Nuevo en el Proyecto?
+
+**Lee primero:** [!START-HERE!/README.md](!START-HERE!/README.md)
+
+Esta carpeta contiene los 3 documentos esenciales que necesitas leer antes de empezar.
+
+---
+
 ## 🚀 Inicio Rápido
 
+### Desarrollo Local
+
 ```bash
-# 1. Clonar e instalar dependencias
-cd studentboard-app
+# 1. Instalar dependencias
 npm install
 
-# 2. Configurar variables de entorno
-cp .env.local.example .env.local
-# Edita .env.local con tus credenciales de Supabase
+# 2. Crear archivo .env.local
+# Copia .env.local.example y añade tus credenciales de Supabase
+NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key
 
-# 3. Configurar base de datos
-# - Ve a https://supabase.com y crea un proyecto
-# - Ejecuta database/schema.sql en el SQL Editor
-# - Copia tus credenciales a .env.local
+# 3. Configurar Supabase
+# Ve a https://supabase.com y crea un proyecto
+# En SQL Editor, ejecuta en orden:
+#   1. database/1-LIMPIAR-TODO.sql
+#   2. database/2-CREAR-ESQUEMA.sql
+#   3. database/DATOS-COMPLETOS-FINAL.sql (opcional - datos de prueba)
 
 # 4. Ejecutar en desarrollo
 npm run dev
 
-# 5. Abrir en navegador
-# http://localhost:3000
+# 5. Abrir http://localhost:3000
 ```
+
+### Despliegue Rápido a Producción
+
+Ver **[!START-HERE!/1-QUICK-SETUP.md](!START-HERE!/1-QUICK-SETUP.md)** para una guía de 10 minutos para deployar a Vercel + Supabase.
 
 ## 📦 Stack Tecnológico
 

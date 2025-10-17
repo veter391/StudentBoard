@@ -50,22 +50,28 @@ export default function OpportunityDetailPage() {
     if (!params.id) return
 
     try {
-      const { data, error } = await supabase
+      const { data: oppData, error: oppError } = await supabase
         .from("opportunities")
-        .select(`
-          *,
-          company:users!opportunities_company_id_fkey(
-            id,
-            first_name,
-            last_name,
-            company_profile:company_profiles(*)
-          )
-        `)
+        .select("*")
         .eq("id", params.id as string)
         .single()
 
-      if (error) throw error
-      setOpportunity(data)
+      if (oppError) throw oppError
+
+      // Fetch company profile
+      if (oppData?.company_id) {
+        const { data: companyData, error: companyError } = await supabase
+          .from("company_profiles")
+          .select("*")
+          .eq("user_id", oppData.company_id)
+          .single()
+
+        if (!companyError && companyData) {
+          oppData.company_profiles = companyData
+        }
+      }
+
+      setOpportunity(oppData)
     } catch (error) {
       console.error("Error fetching opportunity:", error)
       toast({
@@ -246,7 +252,7 @@ export default function OpportunityDetailPage() {
             <h2 className="text-2xl font-bold mb-2">Oportunidad no encontrada</h2>
             <p className="text-gray-600 mb-4">Esta oportunidad no existe o ha sido eliminada</p>
             <Button asChild>
-              <Link href="/oportunidades">Ver todas las oportunidades</Link>
+              <Link href="/opportunities">Ver todas las oportunidades</Link>
             </Button>
           </div>
         </div>
@@ -284,11 +290,11 @@ export default function OpportunityDetailPage() {
           <CardContent className="pt-6">
             <div className="flex items-start justify-between mb-6">
               <div className="flex items-start space-x-4 flex-1">
-                {opportunity.company?.company_profile?.logo_url ? (
+                {opportunity.company_profiles?.logo_url ? (
                   <div className="h-16 w-16 rounded-lg overflow-hidden border bg-white flex-shrink-0">
                     <Image
-                      src={opportunity.company.company_profile.logo_url}
-                      alt={opportunity.company.company_profile.company_name}
+                      src={opportunity.company_profiles.logo_url}
+                      alt={opportunity.company_profiles.company_name}
                       width={64}
                       height={64}
                       className="h-full w-full object-contain p-2"
@@ -304,7 +310,7 @@ export default function OpportunityDetailPage() {
                   <h1 className="text-3xl font-bold mb-2">{opportunity.title}</h1>
                   <p className="text-lg text-gray-600 flex items-center gap-2">
                     <Building2 className="h-4 w-4" />
-                    {opportunity.company?.company_profile?.company_name || "Empresa Confidencial"}
+                    {opportunity.company_profiles?.company_name || "Empresa Confidencial"}
                   </p>
 
                   <div className="flex flex-wrap gap-2 mt-4">
@@ -456,7 +462,7 @@ export default function OpportunityDetailPage() {
             </Card>
 
             {/* Company Card */}
-            {opportunity.company?.company_profile && (
+            {opportunity.company_profiles && (
               <Card>
                 <CardHeader>
                   <CardTitle>Sobre la empresa</CardTitle>
@@ -464,17 +470,17 @@ export default function OpportunityDetailPage() {
                 <CardContent className="space-y-4">
                   <div>
                     <h4 className="font-semibold mb-2">
-                      {opportunity.company.company_profile.company_name}
+                      {opportunity.company_profiles.company_name}
                     </h4>
                     <p className="text-sm text-gray-600">
-                      {opportunity.company.company_profile.description?.substring(0, 150)}...
+                      {opportunity.company_profiles.description?.substring(0, 150)}...
                     </p>
                   </div>
 
-                  {opportunity.company.company_profile.website && (
+                  {opportunity.company_profiles.website && (
                     <Button variant="outline" size="sm" asChild className="w-full">
                       <a
-                        href={opportunity.company.company_profile.website}
+                        href={opportunity.company_profiles.website}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -485,19 +491,19 @@ export default function OpportunityDetailPage() {
                   )}
 
                   <div className="text-sm text-gray-600 space-y-1">
-                    {opportunity.company.company_profile.industry && (
+                    {opportunity.company_profiles.industry && (
                       <p>
-                        <strong>Industria:</strong> {opportunity.company.company_profile.industry}
+                        <strong>Industria:</strong> {opportunity.company_profiles.industry}
                       </p>
                     )}
-                    {opportunity.company.company_profile.company_size && (
+                    {opportunity.company_profiles.company_size && (
                       <p>
-                        <strong>Tamaño:</strong> {opportunity.company.company_profile.company_size}
+                        <strong>Tamaño:</strong> {opportunity.company_profiles.company_size}
                       </p>
                     )}
-                    {opportunity.company.company_profile.location && (
+                    {opportunity.company_profiles.location && (
                       <p>
-                        <strong>Ubicación:</strong> {opportunity.company.company_profile.location}
+                        <strong>Ubicación:</strong> {opportunity.company_profiles.location}
                       </p>
                     )}
                   </div>
