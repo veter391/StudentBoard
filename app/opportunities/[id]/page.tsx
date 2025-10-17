@@ -93,7 +93,7 @@ export default function OpportunityDetailPage() {
       const { data, error } = await supabase
         .from("saved_opportunities")
         .select("id")
-        .eq("user_id", user.id)
+        .eq("student_id", user.id)
         .eq("opportunity_id", params.id as string)
         .single()
 
@@ -137,14 +137,14 @@ export default function OpportunityDetailPage() {
         await supabase
           .from("saved_opportunities")
           .delete()
-          .eq("user_id", user.id)
+          .eq("student_id", user.id)
           .eq("opportunity_id", params.id as string)
 
         setIsSaved(false)
         toast({ title: "Oportunidad eliminada de guardados" })
       } else {
         await supabase.from("saved_opportunities").insert({
-          user_id: user.id,
+          student_id: user.id,
           opportunity_id: params.id as string,
         } as never)
 
