@@ -17,8 +17,9 @@ Ve a **SQL Editor** y ejecuta los archivos en este orden:
 ```bash
 1. database/1-LIMPIAR-TODO.sql       # Limpia tablas si existen
 2. database/2-CREAR-ESQUEMA.sql      # Crea todas las tablas
-3. 3-MIGRAR-FOREIGN-KEY.sql          # si hay alguna error
-3. database/DATOS-COMPLETOS-FINAL.sql # (Opcional) Datos de prueba
+3. database/3-MIGRAR-FOREIGN-KEY.sql          # si hay alguna error
+4. database/4-FIX-APPLICATION-TRIGGER
+5. database/DATOS-COMPLETOS-FINAL.sql # (Opcional) Datos de prueba
 ```
 
 ### Configurar Authentication

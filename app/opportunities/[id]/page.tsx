@@ -188,6 +188,7 @@ export default function OpportunityDetailPage() {
       } as never)
 
       if (error) {
+        console.error("Application error:", error)
         if (error.code === "23505") {
           toast({
             variant: "destructive",
@@ -195,8 +196,13 @@ export default function OpportunityDetailPage() {
             description: "Ya has aplicado a esta oportunidad",
           })
         } else {
-          throw error
+          toast({
+            variant: "destructive",
+            title: "Error al aplicar",
+            description: error.message || "No se pudo enviar la aplicación",
+          })
         }
+        setIsApplying(false)
         return
       }
 
@@ -208,6 +214,7 @@ export default function OpportunityDetailPage() {
         description: "Tu aplicación ha sido enviada exitosamente",
       })
     } catch (error) {
+      console.error("Unexpected error:", error)
       toast({
         variant: "destructive",
         title: "Error",
