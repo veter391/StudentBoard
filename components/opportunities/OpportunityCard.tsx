@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -84,17 +85,19 @@ export function OpportunityCard({
   })
 
   return (
-    <Link href={`/oportunidades/${id}`}>
+    <Link href={`/opportunities/${id}`}>
       <Card className="h-full hover:shadow-lg transition-all duration-300 hover:border-primary/50 cursor-pointer group">
         <CardHeader className="space-y-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center space-x-3">
               {companyLogo ? (
                 <div className="h-12 w-12 rounded-lg overflow-hidden border bg-white flex-shrink-0">
-                  <img
+                  <Image
                     src={companyLogo}
                     alt={company}
-                    className="h-full w-full object-contain p-1"
+                    width={48}
+                    height={48}
+                    className="object-contain p-1"
                   />
                 </div>
               ) : (

@@ -63,7 +63,7 @@ export function LoginForm() {
         if (profile?.role === "student") {
           router.push("/dashboard")
         } else if (profile?.role === "company") {
-          router.push("/dashboard/empresa")
+          router.push("/dashboard/company")
         } else {
           router.push("/dashboard")
         }

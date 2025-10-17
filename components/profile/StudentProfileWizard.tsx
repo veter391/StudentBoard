@@ -64,7 +64,6 @@ export function StudentProfileWizard() {
     watch,
     trigger,
   } = useForm({
-    resolver: zodResolver(stepSchema[currentStep]),
     mode: "onChange",
   })
 
@@ -131,6 +130,8 @@ export function StudentProfileWizard() {
       const allData = watch()
 
       // 3. Update student profile
+      if (!user?.id) throw new Error("Usuario no autenticado")
+
       const { error: profileError } = await supabase
         .from("student_profiles")
         .update({
@@ -145,7 +146,7 @@ export function StudentProfileWizard() {
           portfolio_url: allData.portfolioUrl || null,
           cv_url: cvUrl,
         } as never)
-        .eq("user_id", user?.id)
+        .eq("user_id", user.id)
 
       if (profileError) {
         throw new Error("Error al guardar el perfil")

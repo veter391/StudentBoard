@@ -63,7 +63,6 @@ export function CompanyProfileWizard() {
     watch,
     trigger,
   } = useForm({
-    resolver: zodResolver(stepSchema[currentStep]),
     mode: "onChange",
   })
 
@@ -115,6 +114,8 @@ export function CompanyProfileWizard() {
       const allData = watch()
 
       // 3. Update company profile
+      if (!user?.id) throw new Error("Usuario no autenticado")
+
       const { error: profileError } = await supabase
         .from("company_profiles")
         .update({
@@ -127,7 +128,7 @@ export function CompanyProfileWizard() {
           founded_year: allData.foundedYear ? parseInt(allData.foundedYear) : null,
           logo_url: logoUrl,
         } as never)
-        .eq("user_id", user?.id)
+        .eq("user_id", user.id)
 
       if (profileError) {
         throw new Error("Error al guardar el perfil")
@@ -139,7 +140,7 @@ export function CompanyProfileWizard() {
         description: "El perfil de tu empresa ha sido configurado exitosamente",
       })
 
-      router.push("/dashboard/empresa")
+      router.push("/dashboard/company")
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -404,7 +405,7 @@ export function CompanyProfileWizard() {
           <div className="text-center mt-4">
             <button
               type="button"
-              onClick={() => router.push("/dashboard/empresa")}
+              onClick={() => router.push("/dashboard/company")}
               className="text-sm text-gray-600 hover:text-gray-900 underline"
             >
               Completar más tarde

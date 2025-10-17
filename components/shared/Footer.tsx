@@ -10,12 +10,15 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="space-y-4">
-            <Image
-              src="/images/logo.jpg"
-              alt="StudentBoard"
-              width={120}
-              height={40}
-            />
+            <Link href="/" className="inline-block">
+              <Image
+                src="/images/logo.jpg"
+                alt="StudentBoard"
+                width={80}
+                height={27}
+                className="h-7 w-auto hover:opacity-80 transition-opacity"
+              />
+            </Link>
             <p className="text-sm text-gray-600">
               Conectando estudiantes con su futuro profesional
             </p>
@@ -61,7 +64,7 @@ export function Footer() {
             <h3 className="font-semibold text-gray-900 mb-4">Para Estudiantes</h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/oportunidades" className="text-sm text-gray-600 hover:text-primary transition-colors">
+                <Link href="/opportunities" className="text-sm text-gray-600 hover:text-primary transition-colors">
                   Buscar Oportunidades
                 </Link>
               </li>
@@ -71,13 +74,13 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/guia-estudiantes" className="text-sm text-gray-600 hover:text-primary transition-colors">
-                  Guía de Uso
+                <Link href="/dashboard" className="text-sm text-gray-600 hover:text-primary transition-colors">
+                  Mi Dashboard
                 </Link>
               </li>
               <li>
-                <Link href="/blog" className="text-sm text-gray-600 hover:text-primary transition-colors">
-                  Blog y Recursos
+                <Link href="/applications" className="text-sm text-gray-600 hover:text-primary transition-colors">
+                  Mis Aplicaciones
                 </Link>
               </li>
             </ul>
@@ -88,23 +91,23 @@ export function Footer() {
             <h3 className="font-semibold text-gray-900 mb-4">Para Empresas</h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/empresas" className="text-sm text-gray-600 hover:text-primary transition-colors">
-                  Publicar Oferta
-                </Link>
-              </li>
-              <li>
-                <Link href="/precios" className="text-sm text-gray-600 hover:text-primary transition-colors">
-                  Precios
-                </Link>
-              </li>
-              <li>
-                <Link href="/empresas/registro" className="text-sm text-gray-600 hover:text-primary transition-colors">
+                <Link href="/auth/registro" className="text-sm text-gray-600 hover:text-primary transition-colors">
                   Registrar Empresa
                 </Link>
               </li>
               <li>
-                <Link href="/contacto-empresas" className="text-sm text-gray-600 hover:text-primary transition-colors">
-                  Contacto Comercial
+                <Link href="/dashboard/company/publicar" className="text-sm text-gray-600 hover:text-primary transition-colors">
+                  Publicar Oferta
+                </Link>
+              </li>
+              <li>
+                <Link href="/dashboard/company" className="text-sm text-gray-600 hover:text-primary transition-colors">
+                  Dashboard Empresa
+                </Link>
+              </li>
+              <li>
+                <Link href="/auth/login" className="text-sm text-gray-600 hover:text-primary transition-colors">
+                  Iniciar Sesión
                 </Link>
               </li>
             </ul>
@@ -115,13 +118,8 @@ export function Footer() {
             <h3 className="font-semibold text-gray-900 mb-4">Legal y Soporte</h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/sobre-nosotros" className="text-sm text-gray-600 hover:text-primary transition-colors">
+                <Link href="/about-us" className="text-sm text-gray-600 hover:text-primary transition-colors">
                   Sobre Nosotros
-                </Link>
-              </li>
-              <li>
-                <Link href="/contacto" className="text-sm text-gray-600 hover:text-primary transition-colors">
-                  Contacto
                 </Link>
               </li>
               <li>
@@ -132,11 +130,6 @@ export function Footer() {
               <li>
                 <Link href="/terminos" className="text-sm text-gray-600 hover:text-primary transition-colors">
                   Términos de Uso
-                </Link>
-              </li>
-              <li>
-                <Link href="/ayuda" className="text-sm text-gray-600 hover:text-primary transition-colors">
-                  Centro de Ayuda
                 </Link>
               </li>
             </ul>

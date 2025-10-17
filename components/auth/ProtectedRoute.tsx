@@ -36,7 +36,7 @@ export function ProtectedRoute({
       if (user?.role === "student") {
         router.push("/dashboard")
       } else if (user?.role === "company") {
-        router.push("/dashboard/empresa")
+        router.push("/dashboard/company")
       } else {
         router.push("/")
       }

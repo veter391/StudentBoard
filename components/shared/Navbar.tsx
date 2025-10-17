@@ -60,35 +60,38 @@ export function Navbar() {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <div className="flex items-center">
-            <Link href="/" className="flex items-center">
+            <Link href="/" className="flex items-center gap-3 group">
               <Image
                 src="/images/logo.jpg"
                 alt="StudentBoard"
-                width={100}
-                height={33}
-                className="h-8 w-auto"
+                width={120}
+                height={40}
+                className="h-10 w-auto transition-transform group-hover:scale-105"
               />
+              <span className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent hidden sm:block">
+                StudentBoard
+              </span>
             </Link>
           </div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8">
             <Link
-              href="/oportunidades"
+              href="/opportunities"
               className="text-gray-700 hover:text-primary transition-colors"
             >
               Oportunidades
             </Link>
             {user?.role === "company" && (
               <Link
-                href="/dashboard/empresa/publicar"
+                href="/dashboard/company/publicar"
                 className="text-gray-700 hover:text-primary transition-colors"
               >
                 Publicar Oferta
               </Link>
             )}
             <Link
-              href="/sobre-nosotros"
+              href="/about-us"
               className="text-gray-700 hover:text-primary transition-colors"
             >
               Sobre Nosotros
@@ -146,7 +149,7 @@ export function Navbar() {
                           className="w-full justify-start"
                           asChild
                         >
-                          <Link href="/perfil">
+                          <Link href="/profile">
                             <User className="h-4 w-4 mr-2" />
                             Editar Perfil
                           </Link>
@@ -158,7 +161,7 @@ export function Navbar() {
                             className="w-full justify-start"
                             asChild
                           >
-                            <Link href="/aplicaciones">
+                            <Link href="/applications">
                               <Search className="h-4 w-4 mr-2" />
                               Mis Aplicaciones
                             </Link>
@@ -210,7 +213,7 @@ export function Navbar() {
         {mobileMenuOpen && (
           <div className="md:hidden border-t py-4 space-y-4">
             <Link
-              href="/oportunidades"
+              href="/opportunities"
               className="block text-gray-700 hover:text-primary transition-colors"
               onClick={() => setMobileMenuOpen(false)}
             >
@@ -218,7 +221,7 @@ export function Navbar() {
             </Link>
             {user?.role === "company" && (
               <Link
-                href="/dashboard/empresa/publicar"
+                href="/dashboard/company/publicar"
                 className="block text-gray-700 hover:text-primary transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
@@ -226,7 +229,7 @@ export function Navbar() {
               </Link>
             )}
             <Link
-              href="/sobre-nosotros"
+              href="/about-us"
               className="block text-gray-700 hover:text-primary transition-colors"
               onClick={() => setMobileMenuOpen(false)}
             >
@@ -255,7 +258,7 @@ export function Navbar() {
                     </Link>
                   </Button>
                   <Button variant="outline" className="w-full" asChild>
-                    <Link href="/perfil" onClick={() => setMobileMenuOpen(false)}>
+                    <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
                       Mi Perfil
                     </Link>
                   </Button>

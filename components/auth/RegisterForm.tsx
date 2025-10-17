@@ -112,11 +112,11 @@ export function RegisterForm() {
       toast({
         variant: "success",
         title: "¡Cuenta creada!",
-        description: "Ahora completa tu perfil para comenzar",
+        description: "Revisa tu email para confirmar tu cuenta con el código",
       })
 
-      // Redirect to profile setup
-      router.push("/perfil/configurar")
+      // Redirect to email confirmation with code
+      router.push(`/auth/confirmar-email?email=${encodeURIComponent(data.email)}`)
     } catch (error) {
       toast({
         variant: "destructive",
