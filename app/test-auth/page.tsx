@@ -81,8 +81,8 @@ export default function TestAuthPage() {
       <div className="mt-8 p-4 bg-blue-50 rounded">
         <h2 className="font-bold mb-2">Instrucciones:</h2>
         <ol className="list-decimal list-inside space-y-2">
-          <li>Si dice "AUTENTICADO" pero sigues viendo el loop, el problema es el middleware</li>
-          <li>Si dice "NO AUTENTICADO", haz clic en "Borrar TODAS las Cookies" y prueba a hacer login de nuevo</li>
+          <li>Si dice &quot;AUTENTICADO&quot; pero sigues viendo el loop, el problema es el middleware</li>
+          <li>Si dice &quot;NO AUTENTICADO&quot;, haz clic en &quot;Borrar TODAS las Cookies&quot; y prueba a hacer login de nuevo</li>
           <li>Después de borrar cookies, ve a <a href="/auth/login" className="text-blue-600 underline">/auth/login</a></li>
         </ol>
       </div>

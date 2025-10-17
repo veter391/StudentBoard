@@ -58,20 +58,22 @@ export default function OpportunityDetailPage() {
 
       if (oppError) throw oppError
 
+      const oppDataAny = oppData as any
+
       // Fetch company profile
-      if (oppData?.company_id) {
+      if (oppDataAny?.company_id) {
         const { data: companyData, error: companyError } = await supabase
           .from("company_profiles")
           .select("*")
-          .eq("user_id", oppData.company_id)
+          .eq("user_id", oppDataAny.company_id)
           .single()
 
         if (!companyError && companyData) {
-          oppData.company_profiles = companyData
+          oppDataAny.company_profiles = companyData
         }
       }
 
-      setOpportunity(oppData)
+      setOpportunity(oppDataAny)
     } catch (error) {
       console.error("Error fetching opportunity:", error)
       toast({
