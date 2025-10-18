@@ -21,9 +21,11 @@ export function StaggerContainer({
     <div className={className}>
       {Children.map(children, (child, index) => {
         if (isValidElement(child)) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const childProps = child.props as any
           return cloneElement(child, {
-            ...child.props,
-            delay: (child.props.delay || 0) + index * staggerDelay,
+            ...childProps,
+            delay: (childProps.delay || 0) + index * staggerDelay,
           } as any)
         }
         return child
