@@ -15,12 +15,16 @@ Guía rápida para desplegar StudentBoard en producción.
 Ve a **SQL Editor** y ejecuta los archivos en este orden:
 
 ```bash
-1. database/1-LIMPIAR-TODO.sql       # Limpia tablas si existen
-2. database/2-CREAR-ESQUEMA.sql      # Crea todas las tablas
-3. database/3-MIGRAR-FOREIGN-KEY.sql          # si hay alguna error
-4. database/4-FIX-APPLICATION-TRIGGER
-5. database/DATOS-COMPLETOS-FINAL.sql # (Opcional) Datos de prueba
+1. database/1-LIMPIAR-TODO.sql    # Limpia tablas si existen
+2. database/2-CREAR-ESQUEMA.sql   # Crea todas las tablas, triggers y RLS
+3. database/3-DATOS-TEST.sql      # (Opcional) Datos de prueba
 ```
+
+**IMPORTANTE:** El archivo `2-CREAR-ESQUEMA.sql` ya incluye:
+- ✅ Todas las tablas con índices
+- ✅ Triggers con SECURITY DEFINER (fix para aplicaciones)
+- ✅ Auto-creación de perfiles al registrarse
+- ✅ Políticas RLS completas
 
 ### Configurar Authentication
 1. Ve a **Authentication** → **Providers**
@@ -96,11 +100,15 @@ http://localhost:3000/auth/callback
 - Ve a **Settings** → **Environment Variables** y redeploya
 
 ### Base de datos vacía
-- Ejecuta `database/DATOS-COMPLETOS-FINAL.sql` para datos de prueba
+- Ejecuta `database/3-DATOS-TEST.sql` para datos de prueba
 
 ### Errores de permisos (RLS)
 - Verifica que ejecutaste `2-CREAR-ESQUEMA.sql` completamente
 - Las políticas RLS están incluidas en ese archivo
+
+### Aplicaciones se quedan cargando
+- Asegúrate de haber ejecutado `2-CREAR-ESQUEMA.sql` completo
+- El trigger con SECURITY DEFINER ya está incluido
 
 ---
 

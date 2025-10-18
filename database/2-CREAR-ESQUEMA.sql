@@ -1,10 +1,14 @@
 -- ============================================
--- StudentBoard - Supabase Correct Schema
--- Versión: 2.0 - CORREGIDA PARA SUPABASE AUTH
+-- StudentBoard - Schema Completo v3.0
 -- ============================================
-
--- IMPORTANTE: Este esquema usa auth.users de Supabase
--- NO crear tabla users personalizada
+--
+-- INCLUYE:
+-- ✅ Tablas, índices, constraints
+-- ✅ Triggers con SECURITY DEFINER (fix RLS)
+-- ✅ Auto-creación de profiles al registrarse
+-- ✅ Row Level Security (RLS)
+--
+-- ============================================
 
 -- ============================================
 -- EXTENSIONS
@@ -247,82 +251,127 @@ CREATE INDEX idx_notifications_type ON notifications(type);
 -- FUNCTIONS
 -- ============================================
 
--- Update updated_at timestamp
+-- Function: Update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
 BEGIN
     NEW.updated_at = NOW();
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
--- Update application count
+-- Function: Update application count (WITH SECURITY DEFINER to bypass RLS)
 CREATE OR REPLACE FUNCTION update_application_count()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER  -- ⚠️ IMPORTANTE: Bypass RLS para que estudiantes puedan aplicar
+SET search_path = public
+AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         UPDATE opportunities
-        SET application_count = application_count + 1
+        SET application_count = COALESCE(application_count, 0) + 1
         WHERE id = NEW.opportunity_id;
     ELSIF TG_OP = 'DELETE' THEN
         UPDATE opportunities
-        SET application_count = application_count - 1
+        SET application_count = GREATEST(COALESCE(application_count, 0) - 1, 0)
         WHERE id = OLD.opportunity_id;
     END IF;
     RETURN NULL;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
--- Update conversation timestamp
+-- Function: Update conversation timestamp
 CREATE OR REPLACE FUNCTION update_conversation_timestamp()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
 BEGIN
     UPDATE conversations
     SET last_message_at = NOW()
     WHERE id = NEW.conversation_id;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
+
+-- Function: Auto-create profiles when user registers
+CREATE OR REPLACE FUNCTION handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER  -- ⚠️ IMPORTANTE: Bypass RLS para crear profiles automáticamente
+SET search_path = public
+AS $$
+DECLARE
+  user_role TEXT;
+BEGIN
+  user_role := NEW.raw_user_meta_data->>'role';
+
+  IF user_role = 'student' THEN
+    INSERT INTO student_profiles (user_id, university, degree)
+    VALUES (
+      NEW.id,
+      NEW.raw_user_meta_data->>'university',
+      NEW.raw_user_meta_data->>'degree'
+    );
+  ELSIF user_role = 'company' THEN
+    INSERT INTO company_profiles (user_id, company_name)
+    VALUES (
+      NEW.id,
+      NEW.raw_user_meta_data->>'company_name'
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
 
 -- ============================================
 -- TRIGGERS
 -- ============================================
 
--- Update updated_at on student_profiles
+-- Trigger: Update updated_at on student_profiles
 CREATE TRIGGER update_student_profiles_updated_at
     BEFORE UPDATE ON student_profiles
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
--- Update updated_at on company_profiles
+-- Trigger: Update updated_at on company_profiles
 CREATE TRIGGER update_company_profiles_updated_at
     BEFORE UPDATE ON company_profiles
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
--- Update updated_at on opportunities
+-- Trigger: Update updated_at on opportunities
 CREATE TRIGGER update_opportunities_updated_at
     BEFORE UPDATE ON opportunities
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
--- Update application_count on opportunities
+-- Trigger: Update application_count on opportunities
 CREATE TRIGGER update_opportunity_application_count
     AFTER INSERT OR DELETE ON applications
     FOR EACH ROW
     EXECUTE FUNCTION update_application_count();
 
--- Update conversation timestamp on new message
+-- Trigger: Update conversation timestamp on new message
 CREATE TRIGGER update_conversation_on_message
     AFTER INSERT ON messages
     FOR EACH ROW
     EXECUTE FUNCTION update_conversation_timestamp();
 
+-- Trigger: Auto-create profile when user registers
+CREATE TRIGGER on_auth_user_created
+    AFTER INSERT ON auth.users
+    FOR EACH ROW
+    EXECUTE FUNCTION handle_new_user();
+
 -- ============================================
 -- ROW LEVEL SECURITY (RLS)
 -- ============================================
 
--- Enable RLS
+-- Enable RLS on all tables
 ALTER TABLE student_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE opportunities ENABLE ROW LEVEL SECURITY;
@@ -336,22 +385,18 @@ ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 -- RLS POLICIES - STUDENT PROFILES
 -- ============================================
 
--- Everyone can view student profiles
 CREATE POLICY "Anyone can view student profiles"
     ON student_profiles FOR SELECT
     USING (true);
 
--- Students can insert their own profile
 CREATE POLICY "Students can create their own profile"
     ON student_profiles FOR INSERT
     WITH CHECK (auth.uid() = user_id);
 
--- Students can update their own profile
 CREATE POLICY "Students can update their own profile"
     ON student_profiles FOR UPDATE
     USING (auth.uid() = user_id);
 
--- Students can delete their own profile
 CREATE POLICY "Students can delete their own profile"
     ON student_profiles FOR DELETE
     USING (auth.uid() = user_id);
@@ -360,22 +405,18 @@ CREATE POLICY "Students can delete their own profile"
 -- RLS POLICIES - COMPANY PROFILES
 -- ============================================
 
--- Everyone can view company profiles
 CREATE POLICY "Anyone can view company profiles"
     ON company_profiles FOR SELECT
     USING (true);
 
--- Companies can insert their own profile
 CREATE POLICY "Companies can create their own profile"
     ON company_profiles FOR INSERT
     WITH CHECK (auth.uid() = user_id);
 
--- Companies can update their own profile
 CREATE POLICY "Companies can update their own profile"
     ON company_profiles FOR UPDATE
     USING (auth.uid() = user_id);
 
--- Companies can delete their own profile
 CREATE POLICY "Companies can delete their own profile"
     ON company_profiles FOR DELETE
     USING (auth.uid() = user_id);
@@ -384,22 +425,18 @@ CREATE POLICY "Companies can delete their own profile"
 -- RLS POLICIES - OPPORTUNITIES
 -- ============================================
 
--- Everyone can view active opportunities
 CREATE POLICY "Anyone can view active opportunities"
     ON opportunities FOR SELECT
     USING (deleted_at IS NULL AND (status = 'active' OR company_id = auth.uid()));
 
--- Companies can create opportunities
 CREATE POLICY "Companies can create opportunities"
     ON opportunities FOR INSERT
     WITH CHECK (auth.uid() = company_id);
 
--- Companies can update their own opportunities
 CREATE POLICY "Companies can update their own opportunities"
     ON opportunities FOR UPDATE
     USING (auth.uid() = company_id);
 
--- Companies can delete their own opportunities
 CREATE POLICY "Companies can delete their own opportunities"
     ON opportunities FOR DELETE
     USING (auth.uid() = company_id);
@@ -408,12 +445,10 @@ CREATE POLICY "Companies can delete their own opportunities"
 -- RLS POLICIES - APPLICATIONS
 -- ============================================
 
--- Students can view their own applications
 CREATE POLICY "Students can view their own applications"
     ON applications FOR SELECT
     USING (auth.uid() = student_id);
 
--- Companies can view applications to their opportunities
 CREATE POLICY "Companies can view applications to their opportunities"
     ON applications FOR SELECT
     USING (
@@ -424,17 +459,14 @@ CREATE POLICY "Companies can view applications to their opportunities"
         )
     );
 
--- Students can create applications
 CREATE POLICY "Students can create applications"
     ON applications FOR INSERT
     WITH CHECK (auth.uid() = student_id);
 
--- Students can update their own applications (cover letter)
 CREATE POLICY "Students can update their own applications"
     ON applications FOR UPDATE
     USING (auth.uid() = student_id);
 
--- Companies can update applications to their opportunities (status, notes)
 CREATE POLICY "Companies can update application status"
     ON applications FOR UPDATE
     USING (
@@ -445,7 +477,6 @@ CREATE POLICY "Companies can update application status"
         )
     );
 
--- Students can delete their own applications
 CREATE POLICY "Students can delete their own applications"
     ON applications FOR DELETE
     USING (auth.uid() = student_id);
@@ -454,17 +485,14 @@ CREATE POLICY "Students can delete their own applications"
 -- RLS POLICIES - SAVED OPPORTUNITIES
 -- ============================================
 
--- Students can view their saved opportunities
 CREATE POLICY "Students can view their saved opportunities"
     ON saved_opportunities FOR SELECT
     USING (auth.uid() = student_id);
 
--- Students can save opportunities
 CREATE POLICY "Students can save opportunities"
     ON saved_opportunities FOR INSERT
     WITH CHECK (auth.uid() = student_id);
 
--- Students can unsave opportunities
 CREATE POLICY "Students can delete saved opportunities"
     ON saved_opportunities FOR DELETE
     USING (auth.uid() = student_id);
@@ -473,17 +501,14 @@ CREATE POLICY "Students can delete saved opportunities"
 -- RLS POLICIES - CONVERSATIONS
 -- ============================================
 
--- Users can view their own conversations
 CREATE POLICY "Users can view their own conversations"
     ON conversations FOR SELECT
     USING (auth.uid() = student_id OR auth.uid() = company_id);
 
--- Users can create conversations they're part of
 CREATE POLICY "Users can create conversations"
     ON conversations FOR INSERT
     WITH CHECK (auth.uid() = student_id OR auth.uid() = company_id);
 
--- Users can update their own conversations
 CREATE POLICY "Users can update their own conversations"
     ON conversations FOR UPDATE
     USING (auth.uid() = student_id OR auth.uid() = company_id);
@@ -492,7 +517,6 @@ CREATE POLICY "Users can update their own conversations"
 -- RLS POLICIES - MESSAGES
 -- ============================================
 
--- Users can view messages in their conversations
 CREATE POLICY "Users can view messages in their conversations"
     ON messages FOR SELECT
     USING (
@@ -503,7 +527,6 @@ CREATE POLICY "Users can view messages in their conversations"
         )
     );
 
--- Users can send messages in their conversations
 CREATE POLICY "Users can send messages"
     ON messages FOR INSERT
     WITH CHECK (
@@ -515,7 +538,6 @@ CREATE POLICY "Users can send messages"
         )
     );
 
--- Users can update their own messages (mark as read)
 CREATE POLICY "Users can update messages"
     ON messages FOR UPDATE
     USING (
@@ -530,39 +552,27 @@ CREATE POLICY "Users can update messages"
 -- RLS POLICIES - NOTIFICATIONS
 -- ============================================
 
--- Users can view their own notifications
 CREATE POLICY "Users can view their own notifications"
     ON notifications FOR SELECT
     USING (auth.uid() = user_id);
 
--- System can create notifications for any user
 CREATE POLICY "Service role can create notifications"
     ON notifications FOR INSERT
     WITH CHECK (true);
 
--- Users can update their own notifications (mark as read)
 CREATE POLICY "Users can update their own notifications"
     ON notifications FOR UPDATE
     USING (auth.uid() = user_id);
 
--- Users can delete their own notifications
 CREATE POLICY "Users can delete their own notifications"
     ON notifications FOR DELETE
     USING (auth.uid() = user_id);
 
 -- ============================================
--- FINAL NOTES
+-- ✅ ESQUEMA COMPLETO CREADO
 -- ============================================
-
--- IMPORTANTE:
--- 1. Este esquema usa auth.users de Supabase (NO crear tabla users custom)
--- 2. Los usuarios se registran con Supabase Auth
--- 3. El rol se guarda en auth.users.raw_user_meta_data.role
--- 4. Todas las políticas RLS usan auth.uid() que funciona con Supabase Auth
--- 5. Los perfiles (student/company) se crean después del registro
-
--- Para aplicar este esquema:
--- 1. Ve al SQL Editor en Supabase Dashboard
--- 2. Copia y pega este script COMPLETO
--- 3. Ejecuta el script
--- 4. Verifica que no haya errores
+--
+-- PRÓXIMO PASO:
+-- Ejecuta FINAL-3-DATOS-TEST.sql para insertar datos de prueba
+--
+-- ============================================

@@ -41,9 +41,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key
 # 3. Configurar Supabase
 # Ve a https://supabase.com y crea un proyecto
 # En SQL Editor, ejecuta en orden:
-#   1. database/1-LIMPIAR-TODO.sql
-#   2. database/2-CREAR-ESQUEMA.sql
-#   3. database/DATOS-COMPLETOS-FINAL.sql (opcional - datos de prueba)
+#   1. database/1-LIMPIAR-TODO.sql       (si empiezas de cero)
+#   2. database/2-CREAR-ESQUEMA.sql      (schema completo con triggers)
+#   3. database/3-DATOS-TEST.sql         (opcional - datos de prueba)
 
 # 4. Ejecutar en desarrollo
 npm run dev
