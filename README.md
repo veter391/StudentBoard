@@ -15,7 +15,7 @@ Plataforma moderna para conectar estudiantes con oportunidades profesionales (pr
 - ✅ **Notificaciones** - Actualizaciones en tiempo real
 - ✅ **Búsqueda avanzada** - Full-text search en PostgreSQL
 - ✅ **Mobile-first** - Responsive en todos los dispositivos
-- ✅ **100% en Español** - Optimizado para España
+- ✅ **100% en Español** - Optimizado para España 
 
 ## 👋 ¡Nuevo en el Proyecto?
 
